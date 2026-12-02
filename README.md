@@ -65,6 +65,14 @@ Windows sistem sesleriyle geri bildirim.
 
 ---
 
+# ⚙️ Ayarlar ve Kalibrasyon
+
+İlk çalıştırmada klasörde `config.json` otomatik oluşur (kamera index, eşik değerleri, gecikmeler). Elle düzenlenebilir.
+
+Sistem tepsisi menüsünden **"Kalibrasyonu Başlat"** seçilirse her jest için 3 saniyelik örnekleme yapılır, eşikler otomatik hesaplanıp `config.json`'a yazılır.
+
+---
+
 # 🧠 Kullanılan Teknolojiler
 
 | Teknoloji | Açıklama |
@@ -112,10 +120,16 @@ python main.py
 ```text
 AeroClick/
 │
-├── main.py
+├── main.py            (giriş noktası)
+├── vision.py          (kamera + MediaPipe + jest döngüsü)
+├── gestures.py        (oran hesapları, EMA filtresi)
+├── input_control.py   (mouse/klavye/ses)
+├── tray.py            (sistem tepsisi ikonu)
+├── config.py          (config.json yükle/kaydet)
+├── config.json         (otomatik oluşur)
 ├── README.md
 ├── requirements.txt
-└── assets/
+└── LICENSE
 ```
 
 ---
