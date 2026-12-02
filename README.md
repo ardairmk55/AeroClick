@@ -77,6 +77,23 @@ Sistem tepsisi menüsünden **"Debug Penceresi (FPS/İskelet) Aç/Kapat"** ile a
 
 ---
 
+# 🧪 Test ve Paketleme
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -v
+```
+
+`.exe` derlemek için (Windows):
+
+```powershell
+./build.ps1
+```
+
+Çıktı: `dist/AeroClickUltra.exe`. `main.py`'den `pyinstaller aeroclick.spec` ile de doğrudan derlenebilir. `.github/workflows/ci.yml` her push/PR'da testleri çalıştırır, `v*` tag'inde `.exe`'yi derleyip artifact olarak yükler.
+
+---
+
 # 🧠 Kullanılan Teknolojiler
 
 | Teknoloji | Açıklama |
@@ -132,8 +149,13 @@ AeroClick/
 ├── tray.py            (sistem tepsisi ikonu)
 ├── config.py          (config.json yükle/kaydet)
 ├── config.json         (otomatik oluşur)
+├── tests/             (pytest birim testleri)
+├── aeroclick.spec     (PyInstaller derleme tanımı)
+├── build.ps1          (exe derleme script'i)
+├── .github/workflows/ci.yml  (test + exe derleme)
 ├── README.md
 ├── requirements.txt
+├── requirements-dev.txt
 └── LICENSE
 ```
 
