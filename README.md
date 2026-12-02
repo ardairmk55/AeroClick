@@ -71,6 +71,10 @@ Windows sistem sesleriyle geri bildirim.
 
 Sistem tepsisi menüsünden **"Kalibrasyonu Başlat"** seçilirse her jest için 3 saniyelik örnekleme yapılır, eşikler otomatik hesaplanıp `config.json`'a yazılır.
 
+`config.json` içindeki `monitor_index` ile hangi ekranda imlecin hareket edeceği seçilir: `-1` (varsayılan) tüm sanal masaüstü, `0,1,2...` ise `screeninfo` ile tespit edilen belirli monitör.
+
+Sistem tepsisi menüsünden **"Debug Penceresi (FPS/İskelet) Aç/Kapat"** ile anlık FPS ve el iskeleti gösteren bir kamera penceresi açılır/kapanır.
+
 ---
 
 # 🧠 Kullanılan Teknolojiler
@@ -122,6 +126,7 @@ AeroClick/
 │
 ├── main.py            (giriş noktası)
 ├── vision.py          (kamera + MediaPipe + jest döngüsü)
+├── display.py         (coklu monitor tespiti)
 ├── gestures.py        (oran hesapları, EMA filtresi)
 ├── input_control.py   (mouse/klavye/ses)
 ├── tray.py            (sistem tepsisi ikonu)
@@ -205,10 +210,8 @@ Yanlış hareketleri önlemek için akıllı pasif mod sistemi.
 # 📌 Planlanan Güncellemeler
 
 - 🎮 Oyun Modu
-- 🖥️ Çoklu Monitör Desteği
 - 🤖 Özel Yapay Zekâ Jest Eğitimi
 - 🌙 Modern Arayüz Sistemi
-- 📊 FPS Göstergesi
 - ☁️ Bulut Profil Sistemi
 - 🧠 Kişisel Jest Tanımlama
 

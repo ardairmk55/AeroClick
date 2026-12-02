@@ -1,5 +1,4 @@
 """Kamera + MediaPipe el takibi, jest yorumlama ve kalibrasyon motoru."""
-import ctypes
 import logging
 import time
 
@@ -7,8 +6,11 @@ import cv2
 import mediapipe as mp
 
 from config import get_config_path, load_config, save_config
+from display import get_target_bounds
 from gestures import EMAFilter, compute_hand_metrics, count_open_fingers
 from input_control import InputController
+
+DEBUG_WINDOW_NAME = "AeroClick Debug"
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +22,7 @@ class AeroClickEngine:
 
         # MediaPipe Kurulumu (Yüksek Hassasiyet)
         self.mp_hands = mp.solutions.hands
+        self.mp_drawing = mp.solutions.drawing_utils
         self.hands = self.mp_hands.Hands(
             static_image_mode=False,
             max_num_hands=1,
@@ -27,10 +30,10 @@ class AeroClickEngine:
             min_tracking_confidence=0.8,
         )
 
-        # Windows API ile Ekran Çözünürlüğü Alma (Ultra Hızlı)
-        user32 = ctypes.windll.user32
-        self.screen_w = user32.GetSystemMetrics(0)
-        self.screen_h = user32.GetSystemMetrics(1)
+        # Hedef ekran sınırları (tek/çoklu monitör, config["monitor_index"] ile seçilir)
+        self.screen_x, self.screen_y, self.screen_w, self.screen_h = get_target_bounds(
+            self.cfg["monitor_index"]
+        )
 
         self.cam_w = self.cfg["cam_w"]
         self.cam_h = self.cfg["cam_h"]
@@ -58,6 +61,12 @@ class AeroClickEngine:
         self.calibration_target = None
         self._calib_buffer = []
 
+        # FPS / Debug Penceresi
+        self.show_debug = False
+        self._debug_window_open = False
+        self.fps = 0.0
+        self._last_frame_time = 0.0
+
     def save_config(self):
         save_config(self.config_path, self.cfg)
 
@@ -72,6 +81,24 @@ class AeroClickEngine:
         self._refresh_tray()
         durum = "UYKU MODUNDA" if self.is_paused else "AKTİF"
         logger.info(f"🔄 Durum Değişti: {durum}")
+
+    def toggle_debug_window(self):
+        """FPS ve el iskeleti gösteren debug penceresini açar/kapatır.
+
+        cv2 pencere oluşturma/kapatma işlemleri HighGUI thread güvenliği için
+        sadece vision_loop thread'inde (_run_loop) yapılır; burada sadece bayrak
+        değişir, tray/menü thread'i hiç cv2 çağırmaz.
+        """
+        self.show_debug = not self.show_debug
+        logger.info(f"Debug penceresi: {'AÇIK' if self.show_debug else 'KAPALI'}")
+
+    def _draw_debug_window(self, img, results):
+        if results.multi_hand_landmarks:
+            for hand_landmarks in results.multi_hand_landmarks:
+                self.mp_drawing.draw_landmarks(img, hand_landmarks, self.mp_hands.HAND_CONNECTIONS)
+        cv2.putText(img, f"FPS: {self.fps:.1f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+        cv2.imshow(DEBUG_WINDOW_NAME, img)
+        cv2.waitKey(1)
 
     def run_calibration(self):
         """Her jest için 3 saniye örnek toplayıp eşikleri config.json'a yazar."""
@@ -128,6 +155,7 @@ class AeroClickEngine:
         finally:
             cap.release()
             self.hands.close()
+            cv2.destroyAllWindows()
 
     def _run_loop(self, cap):
         while self.is_running:
@@ -140,6 +168,24 @@ class AeroClickEngine:
             img = cv2.flip(img, 1)
             img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
             results = self.hands.process(img_rgb)
+
+            now = time.time()
+            if self._last_frame_time:
+                dt = now - self._last_frame_time
+                if dt > 0:
+                    instant_fps = 1.0 / dt
+                    self.fps = instant_fps if self.fps == 0 else self.fps * 0.9 + instant_fps * 0.1
+            self._last_frame_time = now
+
+            if self.show_debug:
+                self._draw_debug_window(img, results)
+                self._debug_window_open = True
+            elif self._debug_window_open:
+                try:
+                    cv2.destroyWindow(DEBUG_WINDOW_NAME)
+                except cv2.error:
+                    pass
+                self._debug_window_open = False
 
             if not results.multi_hand_landmarks:
                 time.sleep(0.01)  # El yoksa CPU'yu dinlendir
@@ -186,12 +232,12 @@ class AeroClickEngine:
             rx, ry = metrics["ring"]
             mx, my = metrics["middle"]
 
-            # Hedef ve Pürüzsüzleştirme
+            # Hedef ve Pürüzsüzleştirme (screen_x/y: secili monitorun sol-ust ofseti)
             target_x = max(min(ix, self.cam_w - self.frame_r), self.frame_r)
-            target_x = (target_x - self.frame_r) * self.screen_w / (self.cam_w - 2 * self.frame_r)
+            target_x = self.screen_x + (target_x - self.frame_r) * self.screen_w / (self.cam_w - 2 * self.frame_r)
 
             target_y = max(min(iy, self.cam_h - self.frame_r), self.frame_r)
-            target_y = (target_y - self.frame_r) * self.screen_h / (self.cam_h - 2 * self.frame_r)
+            target_y = self.screen_y + (target_y - self.frame_r) * self.screen_h / (self.cam_h - 2 * self.frame_r)
 
             smooth_x, smooth_y = self.ema.apply(target_x, target_y)
 

@@ -20,6 +20,7 @@ DEFAULT_CONFIG = {
     "vol_delta_px": 15,
     "fist_hold_seconds": 1.5,
     "pause_cooldown_seconds": 2.0,
+    "monitor_index": -1,
 }
 
 

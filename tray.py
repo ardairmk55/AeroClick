@@ -33,6 +33,7 @@ class TrayIcon:
         return pystray.Menu(
             pystray.MenuItem("Uyku Modu Aç/Kapat (Yumruk Jesti)", self._on_pause),
             pystray.MenuItem("Kalibrasyonu Başlat", self._on_calibrate),
+            pystray.MenuItem("Debug Penceresi (FPS/İskelet) Aç/Kapat", self._on_toggle_debug),
             pystray.MenuItem("Çıkış", self._on_exit),
         )
 
@@ -41,6 +42,9 @@ class TrayIcon:
 
     def _on_calibrate(self, icon, item):
         threading.Thread(target=self.engine.run_calibration, daemon=True).start()
+
+    def _on_toggle_debug(self, icon, item):
+        self.engine.toggle_debug_window()
 
     def _on_exit(self, icon, item):
         self.engine.is_running = False
