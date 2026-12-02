@@ -1,5 +1,5 @@
 opencv-python>=4.8.0
-mediapipe>=0.10.0
+mediapipe==0.10.14  # Yeni surumler (0.10.35+, 1.x) Windows'ta legacy mp.solutions.hands API'sini kaldirdi
 pynput>=1.7.6
 pystray>=0.19.4
 Pillow>=10.0.0
